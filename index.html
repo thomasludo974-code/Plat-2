@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Le Pass — Tour d'Europe en 74 services</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#1c211d;
+  --ticket:#f4efe2;
+  --ticket-fired:#e2ddce;
+  --ink:#232019;
+  --steel:#6b6f66;
+  --stamp:#b8412b;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ticket);
+  font-family:'IBM Plex Mono', monospace;
+  padding:0 0 60px;
+}
+.wrap{max-width:640px;margin:0 auto;padding:28px 18px 0;}
+.eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--steel);margin-bottom:6px;}
+h1{
+  font-family:'Oswald',sans-serif;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:.02em;
+  font-size:clamp(26px,7vw,34px);
+  margin:0 0 6px;
+  color:var(--ticket);
+  line-height:1.05;
+}
+.sub{font-size:13px;color:#b9bdb2;margin-bottom:20px;}
+.progress-row{display:flex;align-items:center;gap:10px;margin-bottom:28px;}
+.progress-track{flex:1;height:8px;background:#33372f;border-radius:2px;overflow:hidden;}
+.progress-fill{height:100%;background:var(--stamp);width:0%;transition:width .3s ease;}
+.progress-label{font-size:12px;color:var(--steel);white-space:nowrap;}
+.service-head{
+  display:flex;align-items:baseline;gap:10px;
+  margin:34px 0 4px;
+  border-bottom:1px solid #3a3f35;
+  padding-bottom:8px;
+}
+.service-num{font-family:'Oswald',sans-serif;font-size:12px;color:var(--stamp);letter-spacing:.1em;}
+.service-title{font-family:'Oswald',sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.05em;font-size:15px;color:var(--ticket);}
+.service-desc{font-size:11px;color:var(--steel);margin:4px 0 14px;}
+.rail{position:relative;padding-left:14px;border-left:2px solid #3a3f35;}
+.ticket{
+  position:relative;
+  background:var(--ticket);
+  color:var(--ink);
+  border-radius:2px;
+  padding:10px 12px;
+  margin-bottom:8px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  box-shadow:0 1px 0 rgba(0,0,0,.25);
+  overflow:hidden;
+  cursor:pointer;
+  transition:background .2s ease, transform .1s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.ticket:active{transform:scale(.99);}
+.ticket.done{background:var(--ticket-fired);}
+.ticket-num{font-size:11px;color:var(--steel);min-width:22px;flex-shrink:0;}
+.ticket-body{flex:1;min-width:0;}
+.ticket-name{font-size:13.5px;font-weight:600;letter-spacing:.01em;}
+.ticket.done .ticket-name{text-decoration:line-through;color:#8a8578;}
+.ticket-meta{font-size:11px;color:#6b6455;margin-top:2px;}
+.ticket-note{font-size:10px;color:var(--stamp);margin-top:3px;letter-spacing:.02em;line-height:1.4;}
+.check{
+  width:18px;height:18px;border:1.5px solid var(--ink);
+  border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+}
+.ticket.done .check{background:var(--stamp);border-color:var(--stamp);}
+.check::after{content:'';width:8px;height:8px;border-radius:50%;background:transparent;}
+.ticket.done .check::after{background:var(--ticket);}
+.stamp-ribbon{
+  position:absolute;
+  top:8px;right:-26px;
+  background:var(--stamp);
+  color:var(--ticket);
+  font-family:'Oswald',sans-serif;
+  font-size:9px;
+  letter-spacing:.12em;
+  padding:2px 30px;
+  transform:rotate(35deg);
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .2s ease;
+}
+.ticket.done .stamp-ribbon{opacity:.92;}
+footer{max-width:640px;margin:40px auto 0;padding:0 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;}
+.reset-btn{
+  background:none;border:1px solid #3a3f35;color:var(--steel);
+  font-family:'IBM Plex Mono',monospace;font-size:11px;
+  padding:8px 12px;border-radius:2px;cursor:pointer;
+}
+.reset-btn:active{border-color:var(--stamp);color:var(--stamp);}
+@media (prefers-reduced-motion: reduce){
+  .ticket,.progress-fill,.stamp-ribbon{transition:none;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">Le Pass</div>
+  <h1>Tour d'Europe<br>en 74 services</h1>
+  <div class="sub">1 plat / semaine · du plus simple au plus technique · ~17 mois de carte</div>
+  <div class="progress-row">
+    <div class="progress-track"><div class="progress-fill" id="fill"></div></div>
+    <div class="progress-label" id="progressLabel">0 / 74 envoyés</div>
+  </div>
+  <div id="services"></div>
+  <footer>
+    <span style="font-size:10px;color:var(--steel);">Coche un plat une fois servi.</span>
+    <button class="reset-btn" id="resetBtn">Réinitialiser</button>
+  </footer>
+</div>
+
+<script>
+const DISHES = [
+ {n:1,t:1,name:"Gazpacho",country:"Espagne",flag:"🇪🇸"},
+ {n:2,t:1,name:"Stamppot",country:"Pays-Bas",flag:"🇳🇱"},
+ {n:3,t:1,name:"Fish and Chips",country:"Angleterre",flag:"🏴"},
+ {n:4,t:1,name:"Souvlaki",country:"Grèce",flag:"🇬🇷"},
+ {n:5,t:1,name:"Bratwurst",country:"Allemagne",flag:"🇩🇪"},
+ {n:6,t:1,name:"Fondue",country:"Suisse",flag:"🇨🇭"},
+ {n:7,t:1,name:"Quiche",country:"France",flag:"🇫🇷"},
+ {n:8,t:1,name:"Köttbullar",country:"Suède",flag:"🇸🇪"},
+ {n:9,t:1,name:"Pljeskavica",country:"Serbie",flag:"🇷🇸"},
+ {n:10,t:1,name:"Stegt Flæsk",country:"Danemark",flag:"🇩🇰"},
+ {n:11,t:1,name:"Ulster Fry",country:"Irlande du Nord",flag:"🇬🇧"},
+ {n:12,t:1,name:"Irish Stew",country:"Irlande",flag:"🇮🇪"},
+ {n:13,t:1,name:"Chomlek",country:"Bulgarie",flag:"🇧🇬"},
+ {n:14,t:1,name:"Sodd",country:"Norvège",flag:"🇳🇴"},
+ {n:15,t:1,name:"Fårikål",country:"Norvège",flag:"🇳🇴"},
+ {n:16,t:1,name:"Spaghetti alla Carbonara",country:"Italie",flag:"🇮🇹",note:"peu d'ingrédients, technique à ne pas rater"},
+ {n:17,t:2,name:"Goulash",country:"Hongrie",flag:"🇭🇺"},
+ {n:18,t:2,name:"Bœuf bourguignon",country:"France",flag:"🇫🇷"},
+ {n:19,t:2,name:"Carbonnade",country:"Belgique",flag:"🇧🇪"},
+ {n:20,t:2,name:"Moussaka",country:"Grèce",flag:"🇬🇷"},
+ {n:21,t:2,name:"Ghiveci",country:"Roumanie",flag:"🇷🇴"},
+ {n:22,t:2,name:"Bosanski lonac",country:"Bosnie",flag:"🇧🇦"},
+ {n:23,t:2,name:"Gravče na tavče",country:"Macédoine du Nord",flag:"🇲🇰"},
+ {n:24,t:2,name:"Bortsch",country:"Ukraine",flag:"🇺🇦"},
+ {n:25,t:2,name:"Banosh",country:"Ukraine",flag:"🇺🇦"},
+ {n:26,t:2,name:"Ajdovi žganci",country:"Slovénie",flag:"🇸🇮"},
+ {n:27,t:2,name:"Vereshchaka",country:"Biélorussie",flag:"🇧🇾"},
+ {n:28,t:2,name:"Machanka",country:"Biélorussie",flag:"🇧🇾"},
+ {n:29,t:2,name:"Faggots",country:"Pays de Galles",flag:"🏴"},
+ {n:30,t:2,name:"Lancashire Hotpot",country:"Angleterre",flag:"🏴"},
+ {n:31,t:2,name:"Wiener Schnitzel",country:"Autriche",flag:"🇦🇹"},
+ {n:32,t:2,name:"Ossobuco alla milanese",country:"Italie",flag:"🇮🇹"},
+ {n:33,t:3,name:"Tartiflette",country:"France",flag:"🇫🇷"},
+ {n:34,t:3,name:"Blanquette de veau",country:"France",flag:"🇫🇷"},
+ {n:35,t:3,name:"Sauerbraten",country:"Allemagne",flag:"🇩🇪",note:"mariner 3 à 5 jours avant cuisson"},
+ {n:36,t:3,name:"Schweinebraten",country:"Allemagne",flag:"🇩🇪"},
+ {n:37,t:3,name:"Svíčková",country:"Tchéquie",flag:"🇨🇿"},
+ {n:38,t:3,name:"Bigos",country:"Pologne",flag:"🇵🇱"},
+ {n:39,t:3,name:"Klopsiki",country:"Pologne",flag:"🇵🇱"},
+ {n:40,t:3,name:"Pierogi",country:"Pologne",flag:"🇵🇱"},
+ {n:41,t:3,name:"Strapačky",country:"Slovaquie",flag:"🇸🇰"},
+ {n:42,t:3,name:"Karađorđeva šnicla",country:"Serbie",flag:"🇷🇸"},
+ {n:43,t:3,name:"Sarmale",country:"Roumanie",flag:"🇷🇴"},
+ {n:44,t:3,name:"Dalmatinska pašticada",country:"Croatie",flag:"🇭🇷"},
+ {n:45,t:3,name:"Tavë Kosi",country:"Albanie",flag:"🇦🇱"},
+ {n:46,t:3,name:"Francesinha",country:"Portugal",flag:"🇵🇹"},
+ {n:47,t:3,name:"Bacalhau",country:"Portugal",flag:"🇵🇹",note:"morue à dessaler 24-48h avant"},
+ {n:48,t:3,name:"Tagliatelle al ragù",country:"Italie",flag:"🇮🇹"},
+ {n:49,t:4,name:"Confit de canard",country:"France",flag:"🇫🇷",note:"terrain connu, bon rappel de technique"},
+ {n:50,t:4,name:"Bouillabaisse",country:"France",flag:"🇫🇷"},
+ {n:51,t:4,name:"Kig ha farz",country:"France (Bretagne)",flag:"🇫🇷"},
+ {n:52,t:4,name:"Tripes à la mode de Caen",country:"France",flag:"🇫🇷",note:"abats, cuisson très longue"},
+ {n:53,t:4,name:"Cepelinai",country:"Lituanie",flag:"🇱🇹"},
+ {n:54,t:4,name:"Sklandrausis",country:"Lettonie",flag:"🇱🇻"},
+ {n:55,t:4,name:"Pīrādziņi",country:"Lettonie",flag:"🇱🇻"},
+ {n:56,t:4,name:"Palt",country:"Suède",flag:"🇸🇪"},
+ {n:57,t:4,name:"Wallenbergare",country:"Suède",flag:"🇸🇪",note:"mousseline de veau, proche de ce que tu maîtrises déjà"},
+ {n:58,t:4,name:"Štrukli",country:"Croatie",flag:"🇭🇷"},
+ {n:59,t:4,name:"Pulpo a la gallega",country:"Espagne",flag:"🇪🇸"},
+ {n:60,t:4,name:"Paella",country:"Espagne",flag:"🇪🇸"},
+ {n:61,t:4,name:"Fideuà",country:"Espagne",flag:"🇪🇸"},
+ {n:62,t:4,name:"Parmigiana",country:"Italie",flag:"🇮🇹"},
+ {n:63,t:4,name:"Culurgionis d'Ogliastra",country:"Italie",flag:"🇮🇹",note:"pâte fermée à la main, geste à travailler"},
+ {n:64,t:4,name:"Pizza napoletana",country:"Italie",flag:"🇮🇹",note:"pâte à longue pousse, four très chaud"},
+ {n:65,t:4,name:"Schwarzwälder Kirschtorte",country:"Allemagne",flag:"🇩🇪",note:"pâtisserie, pas un plat salé"},
+ {n:66,t:5,name:"Haggis",country:"Écosse",flag:"🏴",note:"abats de mouton spécifiques, sourcing dur en France"},
+ {n:67,t:5,name:"Saumagen",country:"Allemagne",flag:"🇩🇪",note:"estomac de porc à farcir"},
+ {n:68,t:5,name:"Kalakukko",country:"Finlande",flag:"🇫🇮",note:"poisson cuit ~12h dans une croûte de seigle"},
+ {n:69,t:5,name:"Poronkäristys",country:"Finlande",flag:"🇫🇮",note:"viande de renne rare en France, biche en substitut"},
+ {n:70,t:5,name:"Lechazo",country:"Espagne",flag:"🇪🇸",note:"agneau de lait, four à bois idéal"},
+ {n:71,t:5,name:"Cochinillo",country:"Espagne",flag:"🇪🇸",note:"cochon de lait entier"},
+ {n:72,t:5,name:"Fenkata",country:"Malte",flag:"🇲🇹",note:"lapin mariné à la maltaise"},
+ {n:73,t:5,name:"Svið",country:"Islande",flag:"🇮🇸",note:"tête de mouton entière, sourcing extrême"},
+ {n:74,t:5,name:"Hákarl",country:"Islande",flag:"🇮🇸",note:"requin fermenté des mois sous terre, quasi infaisable hors Islande"},
+];
+
+const SERVICES = {
+ 1:{title:"Mise en place",desc:"Les bases. Une cuisson, peu d'étapes."},
+ 2:{title:"Le rang",desc:"Mijotés et grillades, une technique à tenir."},
+ 3:{title:"Coup de feu",desc:"Plusieurs composants à synchroniser."},
+ 4:{title:"Envoi technique",desc:"Précision, pâtes, jours de préparation."},
+ 5:{title:"Carte blanche",desc:"Technique poussée ou sourcing difficile en France."},
+};
+
+const STORAGE_KEY = "europe74:checked";
+let checked = new Set();
+
+const servicesEl = document.getElementById('services');
+const fillEl = document.getElementById('fill');
+const progressLabelEl = document.getElementById('progressLabel');
+const ROMAN = ['I','II','III','IV','V'];
+
+function render(){
+  servicesEl.innerHTML = '';
+  for(let tier=1; tier<=5; tier++){
+    const dishes = DISHES.filter(d=>d.t===tier);
+    const section = document.createElement('div');
+    section.innerHTML = `
+      <div class="service-head">
+        <span class="service-num">SERVICE ${ROMAN[tier-1]}</span>
+        <span class="service-title">${SERVICES[tier].title}</span>
+      </div>
+      <div class="service-desc">${SERVICES[tier].desc}</div>
+      <div class="rail"></div>
+    `;
+    const rail = section.querySelector('.rail');
+    dishes.forEach(d=>{
+      const row = document.createElement('div');
+      row.className = 'ticket' + (checked.has(d.n) ? ' done' : '');
+      row.dataset.n = d.n;
+      row.innerHTML = `
+        <span class="ticket-num">${String(d.n).padStart(2,'0')}</span>
+        <div class="ticket-body">
+          <div class="ticket-name">${d.name}</div>
+          <div class="ticket-meta">${d.country} ${d.flag}</div>
+          ${d.note ? `<div class="ticket-note">${d.note}</div>` : ''}
+        </div>
+        <span class="check"></span>
+        <span class="stamp-ribbon">Envoyé</span>
+      `;
+      row.addEventListener('click', ()=>toggle(d.n));
+      rail.appendChild(row);
+    });
+    servicesEl.appendChild(section);
+  }
+  updateProgress();
+}
+
+function updateProgress(){
+  const pct = Math.round((checked.size/DISHES.length)*100);
+  fillEl.style.width = pct + '%';
+  progressLabelEl.textContent = `${checked.size} / ${DISHES.length} envoyés`;
+}
+
+async function toggle(n){
+  if(checked.has(n)) checked.delete(n); else checked.add(n);
+  const row = document.querySelector(`.ticket[data-n="${n}"]`);
+  if(row) row.classList.toggle('done');
+  updateProgress();
+  try{
+    await window.storage.set(STORAGE_KEY, JSON.stringify([...checked]), false);
+  }catch(e){
+    console.error('Erreur de sauvegarde', e);
+  }
+}
+
+async function load(){
+  try{
+    const result = await window.storage.get(STORAGE_KEY, false);
+    if(result && result.value){
+      checked = new Set(JSON.parse(result.value));
+    }
+  }catch(e){
+    checked = new Set();
+  }
+  render();
+}
+
+document.getElementById('resetBtn').addEventListener('click', async ()=>{
+  if(!confirm('Remettre les 74 plats à zéro ?')) return;
+  checked = new Set();
+  try{
+    await window.storage.set(STORAGE_KEY, JSON.stringify([]), false);
+  }catch(e){}
+  render();
+});
+
+load();
+</script>
+</body>
+</html>
